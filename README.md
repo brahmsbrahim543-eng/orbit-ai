@@ -3,7 +3,9 @@
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.5-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![Node.js](https://img.shields.io/badge/Node.js-18+-339933?logo=node.js&logoColor=white)](https://nodejs.org/)
 [![License](https://img.shields.io/badge/license-MIT-22c55e)](LICENSE)
-[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen)](https://github.com/yourname/orbit/issues)
+[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen)](https://github.com/BROUTttt/orbit-ai/issues)
+[![GitHub Stars](https://img.shields.io/github/stars/BROUTttt/orbit-ai?style=flat&logo=github&color=gold)](https://github.com/BROUTttt/orbit-ai)
+[![Self-host Free](https://img.shields.io/badge/self--host-free%20forever-7c5cfc)](https://github.com/BROUTttt/orbit-ai#quick-start)
 
 **Orbit** is a personal AI agent that runs on your PC and is remotely controllable from any device — phone, tablet, or browser. It uses your LLM of choice (local Ollama, Claude, GPT-4o, Gemini) to autonomously execute tasks on your machine: run shell commands, read and edit files, search your codebase, and more.
 
@@ -180,6 +182,63 @@ When the model calls multiple read-only tools in the same turn, they execute con
 | `gemini` | Google Gemini | Requires `GEMINI_API_KEY` |
 
 All backends use direct `fetch` — no SDK dependencies, zero vendor lock-in.
+
+---
+
+## Pricing
+
+Orbit is **free and open source**. Self-host it forever at no cost.
+
+| Plan | Price | Description |
+|---|---|---|
+| **Free** | $0 forever | Full self-hosted Orbit with Ollama. All 7 tools, full history, PWA UI. MIT license. |
+| **Pro** | $9.99/mo | Managed relay + Claude/OpenAI included + priority support + encrypted tunnel. |
+| **Enterprise** | $29.99/mo | Everything in Pro + REST API + custom connectors + multi-agent + Slack support. |
+
+→ See the [landing page](apps/web/landing.html) for full plan details and Stripe checkout.
+
+---
+
+## Self-Hosting
+
+Orbit is designed to be self-hosted. You own 100% of your data.
+
+```
+Your phone/browser  →  Relay (your PC, port 3001)  →  Agent (your PC)  →  LLM (local or cloud)
+```
+
+**With Ollama (fully local, zero cost, zero data leaks):**
+
+```bash
+# 1. Pull a model
+ollama pull qwen2.5:72b
+
+# 2. Configure Orbit
+echo "ORBIT_PROVIDER=ollama" >> .env
+echo "OLLAMA_MODEL=qwen2.5:72b" >> .env
+
+# 3. Run
+bash deploy.sh
+```
+
+**Expose relay over the internet (for remote access):**
+
+```nginx
+# nginx example — put relay behind TLS
+server {
+    listen 443 ssl;
+    server_name relay.yourdomain.com;
+
+    location /ws {
+        proxy_pass http://localhost:3001/ws;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "Upgrade";
+    }
+}
+```
+
+Then set `ORBIT_RELAY_URL=wss://relay.yourdomain.com/ws` in your web UI Settings panel.
 
 ---
 

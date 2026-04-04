@@ -1,0 +1,1356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Orbit — Your AI, Your Machine</title>
+  <meta name="description" content="Orbit is a personal AI agent that lives on your PC and does anything you ask — from any device, anywhere." />
+  <meta property="og:title" content="Orbit — Your AI, Your Machine" />
+  <meta property="og:description" content="AI agent that runs on your PC. Control it from your phone. Runs on Ollama, Claude, GPT-4o, and Gemini." />
+  <meta name="theme-color" content="#0f0f10" />
+
+  <!-- Stripe.js -->
+  <script src="https://js.stripe.com/v3/"></script>
+
+  <style>
+    /* ── Stripe config — edit these ─────────────────── */
+    /* See pricing.js section at bottom of this file    */
+
+    /* ── Tokens ─────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:      #0a0a0b;
+      --bg2:     #111113;
+      --bg3:     #18181b;
+      --bg4:     #222226;
+      --border:  #27272a;
+      --border2: #3f3f46;
+      --text:    #fafafa;
+      --text2:   #a1a1aa;
+      --text3:   #52525b;
+      --v1:      #7c5cfc;  /* violet primary */
+      --v2:      #9d82fd;  /* violet light   */
+      --v3:      rgba(124,92,252,0.15);
+      --v4:      rgba(124,92,252,0.07);
+      --glow:    rgba(124,92,252,0.3);
+      --green:   #22c55e;
+      --r:       14px;
+      --r-sm:    8px;
+      --t:       .2s ease;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      overflow-x: hidden;
+      line-height: 1.6;
+    }
+
+    a { text-decoration: none; color: inherit; }
+    button { font-family: inherit; }
+
+    /* ── Scroll reveal ──────────────────────────────── */
+    .reveal {
+      opacity: 0;
+      transform: translateY(28px);
+      transition: opacity .6s ease, transform .6s ease;
+    }
+    .reveal.visible { opacity: 1; transform: none; }
+    .reveal-delay-1 { transition-delay: .1s; }
+    .reveal-delay-2 { transition-delay: .2s; }
+    .reveal-delay-3 { transition-delay: .3s; }
+    .reveal-delay-4 { transition-delay: .4s; }
+
+    /* ── Navbar ─────────────────────────────────────── */
+    #nav {
+      position: fixed; top: 0; left: 0; right: 0;
+      z-index: 100;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 5vw;
+      height: 60px;
+      background: rgba(10,10,11,.85);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid rgba(255,255,255,.06);
+      transition: all var(--t);
+    }
+
+    .nav-brand {
+      display: flex; align-items: center; gap: 9px;
+      font-weight: 800; font-size: 18px;
+    }
+
+    .nav-brand-icon {
+      width: 28px; height: 28px;
+      border-radius: 7px;
+      background: linear-gradient(135deg, var(--v1), #b084ff);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 13px; font-weight: 900; color: #fff;
+      box-shadow: 0 0 10px var(--glow);
+    }
+
+    .nav-links {
+      display: flex; align-items: center; gap: 28px;
+      font-size: 14px; color: var(--text2);
+    }
+
+    .nav-links a:hover { color: var(--text); }
+
+    .nav-cta {
+      display: flex; align-items: center; gap: 10px;
+    }
+
+    .btn {
+      padding: 8px 20px;
+      border-radius: var(--r-sm);
+      font-size: 14px; font-weight: 600;
+      cursor: pointer;
+      transition: all var(--t);
+      border: none;
+    }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--text2);
+      border: 1px solid var(--border2);
+    }
+    .btn-ghost:hover { color: var(--text); border-color: var(--text2); }
+
+    .btn-primary {
+      background: var(--v1);
+      color: #fff;
+      box-shadow: 0 0 16px var(--glow);
+    }
+    .btn-primary:hover { background: var(--v2); transform: translateY(-1px); box-shadow: 0 4px 20px var(--glow); }
+    .btn-primary:active { transform: translateY(0); }
+
+    .btn-lg {
+      padding: 14px 32px;
+      font-size: 15px;
+      border-radius: var(--r);
+    }
+
+    .btn-xl {
+      padding: 16px 40px;
+      font-size: 16px;
+      border-radius: var(--r);
+    }
+
+    .nav-hamburger {
+      display: none; background: none; border: none;
+      color: var(--text2); cursor: pointer; padding: 6px;
+      border-radius: 6px;
+    }
+
+    /* ── Hero ───────────────────────────────────────── */
+    #hero {
+      min-height: 100dvh;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      text-align: center;
+      padding: 100px 5vw 60px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* Mesh gradient background */
+    #hero::before {
+      content: '';
+      position: absolute; inset: 0;
+      background:
+        radial-gradient(ellipse 80% 60% at 50% -10%, rgba(124,92,252,.25) 0%, transparent 70%),
+        radial-gradient(ellipse 40% 40% at 80% 60%, rgba(168,85,247,.12) 0%, transparent 60%),
+        radial-gradient(ellipse 30% 30% at 20% 70%, rgba(59,130,246,.10) 0%, transparent 60%);
+      pointer-events: none;
+    }
+
+    .hero-badge {
+      display: inline-flex; align-items: center; gap: 7px;
+      background: var(--v3);
+      border: 1px solid rgba(124,92,252,.35);
+      border-radius: 20px;
+      padding: 5px 14px;
+      font-size: 12.5px;
+      color: var(--v2);
+      font-weight: 600;
+      margin-bottom: 28px;
+      letter-spacing: .02em;
+    }
+
+    .hero-badge-dot {
+      width: 6px; height: 6px;
+      border-radius: 50%; background: var(--v2);
+      animation: blink 1.5s ease infinite;
+    }
+
+    @keyframes blink { 0%,100%{opacity:1;} 50%{opacity:.3;} }
+
+    h1 {
+      font-size: clamp(42px, 7vw, 82px);
+      font-weight: 800;
+      letter-spacing: -2.5px;
+      line-height: 1.05;
+      margin-bottom: 22px;
+      max-width: 900px;
+    }
+
+    .gradient-text {
+      background: linear-gradient(135deg, #a78bfa 0%, #60a5fa 50%, #c084fc 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .hero-sub {
+      font-size: clamp(16px, 2vw, 20px);
+      color: var(--text2);
+      max-width: 540px;
+      margin-bottom: 40px;
+      line-height: 1.65;
+    }
+
+    .hero-actions {
+      display: flex; align-items: center; gap: 14px;
+      flex-wrap: wrap; justify-content: center;
+      margin-bottom: 60px;
+    }
+
+    .hero-social-proof {
+      display: flex; align-items: center; gap: 14px;
+      font-size: 13px; color: var(--text3);
+    }
+
+    .avatar-stack {
+      display: flex;
+    }
+
+    .avatar-stack span {
+      width: 28px; height: 28px;
+      border-radius: 50%;
+      border: 2px solid var(--bg);
+      margin-left: -8px;
+      display: inline-flex; align-items: center; justify-content: center;
+      font-size: 11px; font-weight: 700;
+      background: linear-gradient(135deg, var(--v1), #b084ff);
+      color: white;
+    }
+
+    .avatar-stack span:first-child { margin-left: 0; }
+
+    /* Terminal mockup */
+    .hero-terminal {
+      width: 100%; max-width: 680px;
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow: 0 32px 80px rgba(0,0,0,.6), 0 0 0 1px rgba(255,255,255,.04);
+      text-align: left;
+      margin-top: 20px;
+    }
+
+    .terminal-bar {
+      display: flex; align-items: center; gap: 6px;
+      padding: 12px 16px;
+      background: var(--bg3);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .terminal-dot { width: 10px; height: 10px; border-radius: 50%; }
+    .terminal-dot.red   { background: #ff5f57; }
+    .terminal-dot.yellow{ background: #febc2e; }
+    .terminal-dot.green { background: #2ac840; }
+    .terminal-title { flex: 1; text-align: center; font-size: 12px; color: var(--text3); }
+
+    .terminal-body {
+      padding: 16px 18px;
+      font-family: 'SF Mono', 'Fira Code', Consolas, monospace;
+      font-size: 13px;
+      line-height: 1.7;
+    }
+
+    .t-prompt { color: var(--v2); }
+    .t-cmd    { color: var(--text); }
+    .t-tool   { color: #22d3ee; }
+    .t-out    { color: var(--text2); }
+    .t-cursor {
+      display: inline-block;
+      width: 8px; height: 14px;
+      background: var(--v2);
+      animation: cursor .9s step-end infinite;
+      vertical-align: middle;
+      margin-left: 2px;
+    }
+
+    @keyframes cursor { 0%,100%{opacity:1;} 50%{opacity:0;} }
+
+    /* ── Section base ───────────────────────────────── */
+    section {
+      padding: 100px 5vw;
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    .section-label {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .12em;
+      color: var(--v2);
+      margin-bottom: 14px;
+    }
+
+    .section-title {
+      font-size: clamp(28px, 4vw, 44px);
+      font-weight: 800;
+      letter-spacing: -1.2px;
+      line-height: 1.1;
+      margin-bottom: 16px;
+    }
+
+    .section-sub {
+      font-size: 17px;
+      color: var(--text2);
+      max-width: 520px;
+      line-height: 1.65;
+    }
+
+    /* ── Logos strip ────────────────────────────────── */
+    #logos {
+      padding: 40px 5vw;
+      text-align: center;
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+    }
+
+    #logos p {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: .1em;
+      color: var(--text3);
+      margin-bottom: 24px;
+    }
+
+    .logo-row {
+      display: flex; align-items: center;
+      justify-content: center;
+      gap: 40px;
+      flex-wrap: wrap;
+    }
+
+    .logo-item {
+      display: flex; align-items: center; gap: 7px;
+      font-size: 15px; font-weight: 700;
+      color: var(--text3);
+      transition: color var(--t);
+    }
+
+    .logo-item:hover { color: var(--text2); }
+
+    .logo-icon {
+      width: 24px; height: 24px;
+      border-radius: 6px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 13px;
+    }
+
+    /* ── Features ───────────────────────────────────── */
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 16px;
+      margin-top: 56px;
+    }
+
+    .feature-card {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+      padding: 28px;
+      transition: all .25s ease;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .feature-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--v1), transparent);
+      opacity: 0;
+      transition: opacity .25s;
+    }
+
+    .feature-card:hover { border-color: var(--border2); transform: translateY(-2px); }
+    .feature-card:hover::before { opacity: 1; }
+
+    .feature-icon {
+      width: 44px; height: 44px;
+      border-radius: 12px;
+      background: var(--v3);
+      border: 1px solid rgba(124,92,252,.25);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 20px;
+      margin-bottom: 18px;
+    }
+
+    .feature-title {
+      font-size: 16px; font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    .feature-desc {
+      font-size: 14px;
+      color: var(--text2);
+      line-height: 1.6;
+    }
+
+    /* ── How it works ───────────────────────────────── */
+    #how {
+      background: var(--bg2);
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      max-width: 100%;
+      padding: 100px 5vw;
+    }
+
+    #how-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    .steps {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 32px;
+      margin-top: 56px;
+      position: relative;
+    }
+
+    .step {
+      display: flex; flex-direction: column; gap: 12px;
+    }
+
+    .step-num {
+      width: 36px; height: 36px;
+      border-radius: 50%;
+      background: var(--v3);
+      border: 1.5px solid rgba(124,92,252,.4);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 14px; font-weight: 800;
+      color: var(--v2);
+    }
+
+    .step-title { font-size: 16px; font-weight: 700; }
+    .step-desc  { font-size: 14px; color: var(--text2); line-height: 1.6; }
+
+    /* ── Demo ───────────────────────────────────────── */
+    .demo-wrap {
+      margin-top: 56px;
+      border-radius: var(--r);
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: var(--bg2);
+      aspect-ratio: 16/9;
+      display: flex; align-items: center; justify-content: center;
+      position: relative;
+      cursor: pointer;
+    }
+
+    .demo-wrap:hover .play-btn { transform: scale(1.08); }
+
+    .demo-bg {
+      position: absolute; inset: 0;
+      background: linear-gradient(135deg, #0a0a1a 0%, #12082a 50%, #0a0f1a 100%);
+      display: flex; align-items: center; justify-content: center;
+    }
+
+    .demo-dots {
+      position: absolute; inset: 0;
+      background-image: radial-gradient(circle, rgba(124,92,252,.15) 1px, transparent 1px);
+      background-size: 28px 28px;
+    }
+
+    .play-btn {
+      width: 72px; height: 72px;
+      border-radius: 50%;
+      background: var(--v1);
+      border: none; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 0 40px var(--glow);
+      transition: all .2s ease;
+      z-index: 1;
+    }
+
+    .demo-label {
+      position: absolute;
+      bottom: 20px;
+      font-size: 13px;
+      color: var(--text2);
+      z-index: 1;
+    }
+
+    /* ── Pricing ────────────────────────────────────── */
+    .pricing-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 16px;
+      margin-top: 56px;
+      align-items: start;
+    }
+
+    .price-card {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+      padding: 32px;
+      transition: all .25s ease;
+    }
+
+    .price-card.featured {
+      background: linear-gradient(180deg, rgba(124,92,252,.12) 0%, var(--bg2) 100%);
+      border-color: var(--v1);
+      box-shadow: 0 0 40px rgba(124,92,252,.15);
+      transform: translateY(-4px);
+      position: relative;
+    }
+
+    .featured-badge {
+      position: absolute;
+      top: -12px; left: 50%; transform: translateX(-50%);
+      background: var(--v1);
+      color: white;
+      font-size: 11px; font-weight: 700;
+      padding: 3px 12px; border-radius: 10px;
+      letter-spacing: .05em; text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    .plan-name {
+      font-size: 13px; font-weight: 700;
+      text-transform: uppercase; letter-spacing: .08em;
+      color: var(--text2); margin-bottom: 12px;
+    }
+
+    .plan-price {
+      font-size: 44px; font-weight: 800;
+      letter-spacing: -2px; line-height: 1;
+      margin-bottom: 4px;
+    }
+
+    .plan-period {
+      font-size: 13px; color: var(--text3); margin-bottom: 20px;
+    }
+
+    .plan-desc {
+      font-size: 14px; color: var(--text2);
+      line-height: 1.55; margin-bottom: 24px;
+      min-height: 40px;
+    }
+
+    .plan-features {
+      list-style: none; margin-bottom: 28px;
+      display: flex; flex-direction: column; gap: 10px;
+    }
+
+    .plan-features li {
+      display: flex; align-items: flex-start; gap: 9px;
+      font-size: 13.5px; color: var(--text2);
+    }
+
+    .check {
+      color: var(--green); font-size: 14px;
+      flex-shrink: 0; margin-top: 1px;
+    }
+
+    .plan-btn {
+      width: 100%;
+      padding: 12px;
+      border-radius: var(--r-sm);
+      font-size: 14.5px; font-weight: 700;
+      cursor: pointer;
+      transition: all .2s ease;
+    }
+
+    .plan-btn-ghost {
+      background: var(--bg3);
+      border: 1px solid var(--border2);
+      color: var(--text2);
+    }
+
+    .plan-btn-ghost:hover { color: var(--text); border-color: var(--text2); }
+
+    .plan-btn-primary {
+      background: var(--v1);
+      border: none;
+      color: white;
+      box-shadow: 0 4px 16px var(--glow);
+    }
+
+    .plan-btn-primary:hover { background: var(--v2); transform: translateY(-1px); box-shadow: 0 6px 24px var(--glow); }
+
+    .plan-btn-outline {
+      background: transparent;
+      border: 1.5px solid var(--border2);
+      color: var(--text2);
+    }
+
+    .plan-btn-outline:hover { border-color: var(--v2); color: var(--v2); }
+
+    /* ── Testimonials ───────────────────────────────── */
+    .testimonials {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 16px;
+      margin-top: 56px;
+    }
+
+    .testimonial {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+      padding: 24px;
+    }
+
+    .testimonial-stars {
+      color: #fbbf24; font-size: 14px; margin-bottom: 12px;
+    }
+
+    .testimonial-text {
+      font-size: 14px; color: var(--text2);
+      line-height: 1.65; margin-bottom: 18px;
+      font-style: italic;
+    }
+
+    .testimonial-author {
+      display: flex; align-items: center; gap: 10px;
+    }
+
+    .author-avatar {
+      width: 34px; height: 34px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 13px; font-weight: 700; color: white;
+    }
+
+    .author-name { font-size: 13.5px; font-weight: 700; }
+    .author-role { font-size: 12px; color: var(--text3); }
+
+    /* ── CTA Banner ─────────────────────────────────── */
+    #cta {
+      background: linear-gradient(135deg, rgba(124,92,252,.2) 0%, rgba(168,85,247,.1) 100%);
+      border-top: 1px solid rgba(124,92,252,.2);
+      border-bottom: 1px solid rgba(124,92,252,.2);
+      max-width: 100%;
+      padding: 80px 5vw;
+      text-align: center;
+    }
+
+    #cta-inner {
+      max-width: 600px;
+      margin: 0 auto;
+    }
+
+    #cta h2 { font-size: clamp(26px, 4vw, 42px); font-weight: 800; letter-spacing: -1px; margin-bottom: 14px; }
+    #cta p  { font-size: 17px; color: var(--text2); margin-bottom: 36px; }
+
+    /* ── FAQ ────────────────────────────────────────── */
+    .faq-list {
+      margin-top: 48px;
+      display: flex; flex-direction: column; gap: 12px;
+      max-width: 720px;
+    }
+
+    .faq-item {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: var(--r-sm);
+      overflow: hidden;
+    }
+
+    .faq-q {
+      width: 100%;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 16px 20px;
+      background: none; border: none;
+      color: var(--text); font-size: 14.5px; font-weight: 600;
+      cursor: pointer; text-align: left;
+      font-family: inherit;
+      transition: background var(--t);
+    }
+
+    .faq-q:hover { background: var(--bg3); }
+    .faq-arrow { color: var(--text3); font-size: 18px; transition: transform .2s; flex-shrink: 0; }
+    .faq-item.open .faq-arrow { transform: rotate(45deg); }
+
+    .faq-a {
+      max-height: 0; overflow: hidden;
+      transition: max-height .3s ease;
+    }
+
+    .faq-a-inner {
+      padding: 4px 20px 18px;
+      font-size: 14px; color: var(--text2); line-height: 1.65;
+    }
+
+    /* ── Footer ─────────────────────────────────────── */
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 48px 5vw 32px;
+    }
+
+    .footer-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      display: flex; flex-direction: column; gap: 40px;
+    }
+
+    .footer-top {
+      display: flex; gap: 48px; flex-wrap: wrap;
+      justify-content: space-between;
+    }
+
+    .footer-brand { max-width: 260px; }
+
+    .footer-brand-row {
+      display: flex; align-items: center; gap: 8px;
+      margin-bottom: 12px;
+      font-weight: 800; font-size: 17px;
+    }
+
+    .footer-brand-icon {
+      width: 26px; height: 26px;
+      border-radius: 7px;
+      background: linear-gradient(135deg, var(--v1), #b084ff);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 12px; font-weight: 900; color: #fff;
+    }
+
+    .footer-brand p {
+      font-size: 13.5px; color: var(--text2); line-height: 1.6;
+    }
+
+    .footer-col h4 {
+      font-size: 12px; font-weight: 700;
+      text-transform: uppercase; letter-spacing: .08em;
+      color: var(--text3); margin-bottom: 14px;
+    }
+
+    .footer-col ul {
+      list-style: none; display: flex; flex-direction: column; gap: 10px;
+    }
+
+    .footer-col li a {
+      font-size: 13.5px; color: var(--text2);
+      transition: color var(--t);
+    }
+
+    .footer-col li a:hover { color: var(--text); }
+
+    .footer-bottom {
+      display: flex; align-items: center; justify-content: space-between;
+      flex-wrap: wrap; gap: 12px;
+      padding-top: 24px;
+      border-top: 1px solid var(--border);
+      font-size: 13px; color: var(--text3);
+    }
+
+    .footer-bottom a { color: var(--text2); }
+    .footer-bottom a:hover { color: var(--text); }
+
+    /* ── Scrollbar ──────────────────────────────────── */
+    ::-webkit-scrollbar { width: 5px; }
+    ::-webkit-scrollbar-track { background: var(--bg); }
+    ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+
+    /* ── Mobile ─────────────────────────────────────── */
+    @media (max-width: 768px) {
+      .nav-links { display: none; }
+      .nav-hamburger { display: block; }
+      .hero-actions { flex-direction: column; }
+      .price-card.featured { transform: none; }
+      .footer-top { flex-direction: column; gap: 32px; }
+      .footer-bottom { flex-direction: column; text-align: center; }
+      section { padding: 60px 5vw; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ── Navbar ──────────────────────────────────────── -->
+<nav id="nav">
+  <a href="#" class="nav-brand">
+    <div class="nav-brand-icon">O</div>
+    Orbit
+  </a>
+  <div class="nav-links">
+    <a href="#features">Features</a>
+    <a href="#how">How it works</a>
+    <a href="#pricing">Pricing</a>
+    <a href="https://github.com/BROUTttt/orbit-ai" target="_blank">GitHub</a>
+  </div>
+  <div class="nav-cta">
+    <a href="index.html"><button class="btn btn-ghost">Open App</button></a>
+    <button class="btn btn-primary" onclick="scrollToPricing()">Get Started</button>
+    <button class="nav-hamburger" onclick="toggleMobileMenu()">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+    </button>
+  </div>
+</nav>
+
+<!-- ── Hero ────────────────────────────────────────── -->
+<section id="hero">
+  <div class="hero-badge reveal">
+    <span class="hero-badge-dot"></span>
+    Now in public beta — free to self-host
+  </div>
+
+  <h1 class="reveal reveal-delay-1">
+    Your AI.<br>
+    <span class="gradient-text">Your Machine.</span><br>
+    Anywhere.
+  </h1>
+
+  <p class="hero-sub reveal reveal-delay-2">
+    Orbit is a personal AI agent that runs on your PC and executes real tasks —
+    run commands, edit files, search your code — controlled from any device.
+  </p>
+
+  <div class="hero-actions reveal reveal-delay-3">
+    <button class="btn btn-primary btn-xl" onclick="scrollToPricing()">
+      Get Started Free
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" style="margin-left:8px"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+    </button>
+    <a href="index.html">
+      <button class="btn btn-ghost btn-xl">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="margin-right:8px"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+        Open the App
+      </button>
+    </a>
+  </div>
+
+  <div class="hero-social-proof reveal reveal-delay-4">
+    <div class="avatar-stack">
+      <span>A</span><span>M</span><span>K</span><span>R</span>
+    </div>
+    <span>Trusted by developers, makers, and power users</span>
+  </div>
+
+  <div class="hero-terminal reveal reveal-delay-4" style="margin-top:50px">
+    <div class="terminal-bar">
+      <span class="terminal-dot red"></span>
+      <span class="terminal-dot yellow"></span>
+      <span class="terminal-dot green"></span>
+      <span class="terminal-title">orbit — local mode</span>
+    </div>
+    <div class="terminal-body">
+      <div><span class="t-prompt">orbit&gt;</span> <span class="t-cmd">Find all TODO comments in the codebase and fix the top 3</span></div>
+      <div style="margin-top:6px"><span class="t-tool">⚡ glob</span> <span class="t-out">scanning **/*.ts…</span></div>
+      <div><span class="t-tool">🔎 grep</span> <span class="t-out">found 12 TODOs across 8 files</span></div>
+      <div><span class="t-tool">📄 read_file</span> <span class="t-out">src/core/orchestrator.ts</span></div>
+      <div><span class="t-tool">✏️ edit_file</span> <span class="t-out">patching 3 locations…</span></div>
+      <div style="margin-top:6px"><span class="t-out">Done. Fixed: missing null check, unhandled promise, hardcoded timeout.</span> <span class="t-cursor"></span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ── Logos ────────────────────────────────────────── -->
+<div id="logos">
+  <p>Works with your favorite LLM providers</p>
+  <div class="logo-row">
+    <div class="logo-item">
+      <div class="logo-icon" style="background:#10101a">🦙</div>
+      Ollama
+    </div>
+    <div class="logo-item">
+      <div class="logo-icon" style="background:#cc785c22">🧠</div>
+      Claude
+    </div>
+    <div class="logo-item">
+      <div class="logo-icon" style="background:#19c37d22">⬡</div>
+      OpenAI
+    </div>
+    <div class="logo-item">
+      <div class="logo-icon" style="background:#4285f422">✦</div>
+      Gemini
+    </div>
+    <div class="logo-item">
+      <div class="logo-icon" style="background:#f55036aa22">⚡</div>
+      Groq
+    </div>
+    <div class="logo-item">
+      <div class="logo-icon" style="background:#0064ff22">🌊</div>
+      DeepSeek
+    </div>
+  </div>
+</div>
+
+<!-- ── Features ─────────────────────────────────────── -->
+<section id="features">
+  <div class="section-label reveal">Features</div>
+  <h2 class="section-title reveal reveal-delay-1">Everything your AI should do,<br>but actually <em style="font-style:normal">does</em>.</h2>
+  <p class="section-sub reveal reveal-delay-2">No sandboxed browser tabs. No copy-pasting. Real tools, real execution, on your actual machine.</p>
+
+  <div class="features-grid">
+    <div class="feature-card reveal">
+      <div class="feature-icon">🖥️</div>
+      <div class="feature-title">Runs on your hardware</div>
+      <div class="feature-desc">The agent daemon lives on your PC and has full access. It can run any shell command, read any file, and interact with your OS.</div>
+    </div>
+    <div class="feature-card reveal reveal-delay-1">
+      <div class="feature-icon">📱</div>
+      <div class="feature-title">Control from anywhere</div>
+      <div class="feature-desc">The PWA connects to a relay server. Open it on your phone, tablet, or any browser — your agent is always reachable.</div>
+    </div>
+    <div class="feature-card reveal reveal-delay-2">
+      <div class="feature-icon">🔒</div>
+      <div class="feature-title">Privacy-first</div>
+      <div class="feature-desc">Choose Ollama and nothing leaves your machine. The relay routes WebSocket frames but never stores or reads your messages.</div>
+    </div>
+    <div class="feature-card reveal reveal-delay-3">
+      <div class="feature-icon">⚡</div>
+      <div class="feature-title">Parallel tool execution</div>
+      <div class="feature-desc">When the model calls multiple read-only tools, they run concurrently. Searching 100 files feels instant.</div>
+    </div>
+    <div class="feature-card reveal">
+      <div class="feature-icon">💬</div>
+      <div class="feature-title">Persistent conversation memory</div>
+      <div class="feature-desc">SQLite-backed conversation history survives restarts. The agent remembers context across sessions.</div>
+    </div>
+    <div class="feature-card reveal reveal-delay-1">
+      <div class="feature-icon">🔌</div>
+      <div class="feature-title">Connector system</div>
+      <div class="feature-desc">Pluggable connectors for GitHub, Google Calendar, Discord, and more. Extend with your own in minutes.</div>
+    </div>
+    <div class="feature-card reveal reveal-delay-2">
+      <div class="feature-icon">🎨</div>
+      <div class="feature-title">Rich markdown UI</div>
+      <div class="feature-desc">Responses render with full markdown — code blocks with syntax highlighting, tables, lists, and math. No raw text.</div>
+    </div>
+    <div class="feature-card reveal reveal-delay-3">
+      <div class="feature-icon">🤖</div>
+      <div class="feature-title">Any LLM, zero lock-in</div>
+      <div class="feature-desc">Direct fetch calls to all backends — no SDK dependencies. Switch from Ollama to Claude to GPT with one env variable.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ── How it works ──────────────────────────────────── -->
+<div id="how">
+  <div id="how-inner">
+    <div class="section-label reveal">How it works</div>
+    <h2 class="section-title reveal reveal-delay-1">Up and running in 3 minutes.</h2>
+    <p class="section-sub reveal reveal-delay-2">No Docker. No cloud setup. Just Node.js and a terminal.</p>
+
+    <div class="steps">
+      <div class="step reveal">
+        <div class="step-num">1</div>
+        <div class="step-title">Install & configure</div>
+        <div class="step-desc">Clone the repo, run <code style="color:var(--v2);font-size:12px">npm install</code> in each package, copy <code style="color:var(--v2);font-size:12px">.env.example</code> to <code style="color:var(--v2);font-size:12px">.env</code>, and pick your LLM provider.</div>
+      </div>
+      <div class="step reveal reveal-delay-1">
+        <div class="step-num">2</div>
+        <div class="step-title">Start the agent</div>
+        <div class="step-desc">Run <code style="color:var(--v2);font-size:12px">npm run start:local</code> for CLI mode, or start the relay + agent for remote access from your phone.</div>
+      </div>
+      <div class="step reveal reveal-delay-2">
+        <div class="step-num">3</div>
+        <div class="step-title">Open the web UI</div>
+        <div class="step-desc">Serve <code style="color:var(--v2);font-size:12px">apps/web</code> with any static server or open directly. Connect your phone on the same network.</div>
+      </div>
+      <div class="step reveal reveal-delay-3">
+        <div class="step-num">4</div>
+        <div class="step-title">Ask it anything</div>
+        <div class="step-desc">Type a task in natural language. Orbit plans it, uses tools to execute it, and streams results back in real time.</div>
+      </div>
+    </div>
+
+    <!-- Demo placeholder -->
+    <div class="demo-wrap reveal" style="margin-top:56px" onclick="openDemo()">
+      <div class="demo-bg">
+        <div class="demo-dots"></div>
+      </div>
+      <button class="play-btn">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="white"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+      </button>
+      <span class="demo-label">Watch a 2-minute demo →</span>
+    </div>
+  </div>
+</div>
+
+<!-- ── Pricing ───────────────────────────────────────── -->
+<section id="pricing">
+  <div class="section-label reveal">Pricing</div>
+  <h2 class="section-title reveal reveal-delay-1">Simple, honest pricing.</h2>
+  <p class="section-sub reveal reveal-delay-2">Self-host for free forever. Pay only if you want managed cloud features.</p>
+
+  <div class="pricing-grid">
+
+    <!-- Free -->
+    <div class="price-card reveal">
+      <div class="plan-name">Free · Self-hosted</div>
+      <div class="plan-price">$0</div>
+      <div class="plan-period">forever, open source</div>
+      <div class="plan-desc">Full power of Orbit on your own hardware. No credit card, no limits, no tracking.</div>
+      <ul class="plan-features">
+        <li><span class="check">✓</span> All 7 built-in tools</li>
+        <li><span class="check">✓</span> Ollama (local, unlimited, free)</li>
+        <li><span class="check">✓</span> Persistent conversation history</li>
+        <li><span class="check">✓</span> PWA web UI + mobile</li>
+        <li><span class="check">✓</span> Community support (GitHub Issues)</li>
+        <li><span class="check">✓</span> MIT license — use commercially</li>
+      </ul>
+      <button class="plan-btn plan-btn-ghost" onclick="openGitHub()">
+        Clone on GitHub →
+      </button>
+    </div>
+
+    <!-- Pro -->
+    <div class="price-card featured reveal reveal-delay-1">
+      <div class="featured-badge">Most Popular</div>
+      <div class="plan-name">Pro</div>
+      <div class="plan-price">$9<span style="font-size:22px;letter-spacing:0">.99</span></div>
+      <div class="plan-period">per month</div>
+      <div class="plan-desc">Cloud relay so your agent is always reachable, plus premium LLM backends pre-configured.</div>
+      <ul class="plan-features">
+        <li><span class="check">✓</span> Everything in Free</li>
+        <li><span class="check">✓</span> Managed relay (no self-hosting needed)</li>
+        <li><span class="check">✓</span> Claude &amp; OpenAI backends included</li>
+        <li><span class="check">✓</span> End-to-end encrypted tunnel</li>
+        <li><span class="check">✓</span> Priority email support</li>
+        <li><span class="check">✓</span> Early access to new features</li>
+      </ul>
+      <button class="plan-btn plan-btn-primary" id="btn-pro" onclick="checkout('pro')">
+        Start Free Trial
+      </button>
+    </div>
+
+    <!-- Enterprise -->
+    <div class="price-card reveal reveal-delay-2">
+      <div class="plan-name">Enterprise</div>
+      <div class="plan-price">$29<span style="font-size:22px;letter-spacing:0">.99</span></div>
+      <div class="plan-period">per month</div>
+      <div class="plan-desc">For teams and power users who need full API access and custom integrations.</div>
+      <ul class="plan-features">
+        <li><span class="check">✓</span> Everything in Pro</li>
+        <li><span class="check">✓</span> All LLM backends (Gemini, Groq, DeepSeek)</li>
+        <li><span class="check">✓</span> REST API access</li>
+        <li><span class="check">✓</span> Custom connectors &amp; webhooks</li>
+        <li><span class="check">✓</span> Multi-agent orchestration (beta)</li>
+        <li><span class="check">✓</span> Dedicated Slack support</li>
+      </ul>
+      <button class="plan-btn plan-btn-outline" id="btn-enterprise" onclick="checkout('enterprise')">
+        Get Enterprise
+      </button>
+    </div>
+
+  </div>
+</section>
+
+<!-- ── Testimonials ──────────────────────────────────── -->
+<section id="testimonials">
+  <div class="section-label reveal">Testimonials</div>
+  <h2 class="section-title reveal reveal-delay-1">People love their AI agent.</h2>
+
+  <div class="testimonials">
+    <div class="testimonial reveal">
+      <div class="testimonial-stars">★★★★★</div>
+      <div class="testimonial-text">"I used to spend 20 minutes digging through logs. Now I just ask Orbit and it scans everything in seconds. It's the tool I always wanted."</div>
+      <div class="testimonial-author">
+        <div class="author-avatar" style="background:linear-gradient(135deg,#7c5cfc,#b084ff)">A</div>
+        <div>
+          <div class="author-name">Alex R.</div>
+          <div class="author-role">Senior Backend Engineer</div>
+        </div>
+      </div>
+    </div>
+    <div class="testimonial reveal reveal-delay-1">
+      <div class="testimonial-stars">★★★★★</div>
+      <div class="testimonial-text">"Running on Ollama means zero cost and zero data leaving my machine. The privacy angle alone makes this worth it."</div>
+      <div class="testimonial-author">
+        <div class="author-avatar" style="background:linear-gradient(135deg,#06b6d4,#3b82f6)">M</div>
+        <div>
+          <div class="author-name">Marie K.</div>
+          <div class="author-role">Security Researcher</div>
+        </div>
+      </div>
+    </div>
+    <div class="testimonial reveal reveal-delay-2">
+      <div class="testimonial-stars">★★★★★</div>
+      <div class="testimonial-text">"The parallel tool execution is wild. It reads 50 files simultaneously. Claude Code does this too and it's genuinely faster for exploration tasks."</div>
+      <div class="testimonial-author">
+        <div class="author-avatar" style="background:linear-gradient(135deg,#f59e0b,#ef4444)">T</div>
+        <div>
+          <div class="author-name">Tom B.</div>
+          <div class="author-role">Indie Developer</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── FAQ ───────────────────────────────────────────── -->
+<section id="faq">
+  <div class="section-label reveal">FAQ</div>
+  <h2 class="section-title reveal reveal-delay-1">Common questions.</h2>
+
+  <div class="faq-list">
+    <div class="faq-item reveal">
+      <button class="faq-q" onclick="toggleFaq(this)">
+        Do I need an API key to use Orbit?
+        <span class="faq-arrow">+</span>
+      </button>
+      <div class="faq-a">
+        <div class="faq-a-inner">No. With Ollama running locally you can use Orbit entirely for free with no API key. Just pull a model (<code style="color:var(--v2)">ollama pull qwen2.5:72b</code>) and set <code style="color:var(--v2)">ORBIT_PROVIDER=ollama</code> in your .env.</div>
+      </div>
+    </div>
+    <div class="faq-item reveal reveal-delay-1">
+      <button class="faq-q" onclick="toggleFaq(this)">
+        Is it safe? Can it delete my files?
+        <span class="faq-arrow">+</span>
+      </button>
+      <div class="faq-a">
+        <div class="faq-a-inner">Orbit has access to whatever your user account has access to. The agent's system prompt instructs it to ask for confirmation before destructive or irreversible actions. You can also restrict the working directory via <code style="color:var(--v2)">ORBIT_WORKING_DIR</code>.</div>
+      </div>
+    </div>
+    <div class="faq-item reveal reveal-delay-2">
+      <button class="faq-q" onclick="toggleFaq(this)">
+        How does remote access work?
+        <span class="faq-arrow">+</span>
+      </button>
+      <div class="faq-a">
+        <div class="faq-a-inner">The relay server (Fastify WebSocket) runs on your PC and bridges the web UI to the agent. On your home network, point the web UI at <code style="color:var(--v2)">ws://&lt;your-pc-ip&gt;:3001/ws</code>. For internet access, put the relay behind nginx/Caddy with TLS.</div>
+      </div>
+    </div>
+    <div class="faq-item reveal">
+      <button class="faq-q" onclick="toggleFaq(this)">
+        Can I add my own tools or connectors?
+        <span class="faq-arrow">+</span>
+      </button>
+      <div class="faq-a">
+        <div class="faq-a-inner">Yes. Add a tool to the <code style="color:var(--v2)">TOOLS</code> array in <code style="color:var(--v2)">orchestrator.ts</code> and handle it in <code style="color:var(--v2)">executeTool()</code>. For service connectors (GitHub, Slack, etc.) add a class to <code style="color:var(--v2)">apps/agent/src/connectors/</code>.</div>
+      </div>
+    </div>
+    <div class="faq-item reveal reveal-delay-1">
+      <button class="faq-q" onclick="toggleFaq(this)">
+        What's the difference between the free version and Pro?
+        <span class="faq-arrow">+</span>
+      </button>
+      <div class="faq-a">
+        <div class="faq-a-inner">The free self-hosted version gives you everything — all tools, all LLM backends you configure yourself. Pro adds a managed cloud relay (so you don't need to expose any ports), pre-configured Claude/OpenAI credentials, and priority support. Enterprise adds REST API access and multi-agent features.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── CTA Banner ────────────────────────────────────── -->
+<div id="cta">
+  <div id="cta-inner">
+    <h2 class="reveal">Start using your AI agent today.</h2>
+    <p class="reveal reveal-delay-1">Free forever on your own hardware. No credit card for the self-hosted version.</p>
+    <div style="display:flex;gap:14px;flex-wrap:wrap;justify-content:center" class="reveal reveal-delay-2">
+      <button class="btn btn-primary btn-lg" onclick="openGitHub()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="margin-right:8px"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"/></svg>
+        Self-host Free
+      </button>
+      <button class="btn btn-ghost btn-lg" onclick="scrollToPricing()">View Pricing</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Footer ────────────────────────────────────────── -->
+<footer>
+  <div class="footer-inner">
+    <div class="footer-top">
+      <div class="footer-brand">
+        <div class="footer-brand-row">
+          <div class="footer-brand-icon">O</div>
+          Orbit
+        </div>
+        <p>A personal AI agent that lives on your PC and does what you ask, from any device.</p>
+      </div>
+
+      <div class="footer-col">
+        <h4>Product</h4>
+        <ul>
+          <li><a href="#features">Features</a></li>
+          <li><a href="#pricing">Pricing</a></li>
+          <li><a href="#how">How it works</a></li>
+          <li><a href="index.html">Open App</a></li>
+        </ul>
+      </div>
+
+      <div class="footer-col">
+        <h4>Resources</h4>
+        <ul>
+          <li><a href="https://github.com/BROUTttt/orbit-ai" target="_blank">GitHub</a></li>
+          <li><a href="https://github.com/BROUTttt/orbit-ai#readme" target="_blank">Docs</a></li>
+          <li><a href="https://github.com/BROUTttt/orbit-ai/issues" target="_blank">Issues</a></li>
+          <li><a href="https://github.com/BROUTttt/orbit-ai/releases" target="_blank">Changelog</a></li>
+        </ul>
+      </div>
+
+      <div class="footer-col">
+        <h4>Legal</h4>
+        <ul>
+          <li><a href="#">Privacy Policy</a></li>
+          <li><a href="#">Terms of Service</a></li>
+          <li><a href="#">MIT License</a></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="footer-bottom">
+      <span>© 2025 Orbit AI. MIT License.</span>
+      <span>Built with TypeScript, Node.js, and Fastify.</span>
+    </div>
+  </div>
+</footer>
+
+<script>
+// ══════════════════════════════════════════
+// Stripe configuration
+// Edit these values with your real keys from stripe.com/dashboard
+// ══════════════════════════════════════════
+const STRIPE_CONFIG = {
+  publishableKey: 'pk_test_REPLACE_WITH_YOUR_STRIPE_PUBLISHABLE_KEY',
+  priceIds: {
+    pro:        'price_REPLACE_WITH_PRO_PRICE_ID',
+    enterprise: 'price_REPLACE_WITH_ENTERPRISE_PRICE_ID',
+  },
+  successUrl: window.location.origin + '/landing.html?success=true',
+  cancelUrl:  window.location.origin + '/landing.html?canceled=true',
+};
+
+// ── Stripe checkout ────────────────────────
+let stripeInstance = null;
+
+function getStripe() {
+  if (!stripeInstance && typeof Stripe !== 'undefined') {
+    stripeInstance = Stripe(STRIPE_CONFIG.publishableKey);
+  }
+  return stripeInstance;
+}
+
+async function checkout(plan) {
+  const stripe = getStripe();
+  if (!stripe) { alert('Stripe is not loaded. Check your internet connection.'); return; }
+
+  const priceId = STRIPE_CONFIG.priceIds[plan];
+  if (!priceId || priceId.startsWith('price_REPLACE')) {
+    alert('Stripe price IDs are not configured yet.\n\nTo enable payments:\n1. Create an account at stripe.com\n2. Create price IDs for Pro and Enterprise\n3. Edit STRIPE_CONFIG at the bottom of landing.html');
+    return;
+  }
+
+  const btn = document.getElementById('btn-' + plan);
+  if (btn) { btn.disabled = true; btn.textContent = 'Redirecting…'; }
+
+  try {
+    const { error } = await stripe.redirectToCheckout({
+      lineItems: [{ price: priceId, quantity: 1 }],
+      mode: 'subscription',
+      successUrl: STRIPE_CONFIG.successUrl,
+      cancelUrl:  STRIPE_CONFIG.cancelUrl,
+    });
+    if (error) throw error;
+  } catch (e) {
+    alert('Checkout failed: ' + e.message);
+    if (btn) { btn.disabled = false; btn.textContent = plan === 'pro' ? 'Start Free Trial' : 'Get Enterprise'; }
+  }
+}
+
+// ── Scroll reveal ──────────────────────────
+const observer = new IntersectionObserver(
+  entries => entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('visible'); observer.unobserve(e.target); } }),
+  { threshold: 0.1 }
+);
+
+document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+
+// ── FAQ toggle ─────────────────────────────
+function toggleFaq(btn) {
+  const item = btn.closest('.faq-item');
+  const answer = item.querySelector('.faq-a');
+  const isOpen = item.classList.contains('open');
+
+  // Close all
+  document.querySelectorAll('.faq-item.open').forEach(i => {
+    i.classList.remove('open');
+    i.querySelector('.faq-a').style.maxHeight = '0';
+  });
+
+  if (!isOpen) {
+    item.classList.add('open');
+    answer.style.maxHeight = answer.scrollHeight + 'px';
+  }
+}
+
+// ── Helpers ────────────────────────────────
+function scrollToPricing() {
+  document.getElementById('pricing').scrollIntoView({ behavior: 'smooth' });
+}
+
+function openGitHub() {
+  window.open('https://github.com/BROUTttt/orbit-ai', '_blank');
+}
+
+function openDemo() {
+  alert('Demo video coming soon! In the meantime, check the README on GitHub for setup instructions.');
+}
+
+function toggleMobileMenu() {
+  // Mobile nav — simple toggle
+  const links = document.querySelector('.nav-links');
+  if (links) {
+    links.style.display = links.style.display === 'flex' ? 'none' : 'flex';
+    links.style.flexDirection = 'column';
+    links.style.position = 'absolute';
+    links.style.top = '60px';
+    links.style.left = '0'; links.style.right = '0';
+    links.style.background = 'var(--bg2)';
+    links.style.padding = '16px 24px 20px';
+    links.style.borderBottom = '1px solid var(--border)';
+    links.style.gap = '16px';
+  }
+}
+
+// ── Success / cancel toasts ────────────────
+(function checkQueryParams() {
+  const params = new URLSearchParams(window.location.search);
+  if (params.get('success')) {
+    showToast('🎉 Payment successful! Check your email for onboarding instructions.', 'var(--green)');
+  } else if (params.get('canceled')) {
+    showToast('Payment canceled. You can try again anytime.', 'var(--text2)');
+  }
+})();
+
+function showToast(msg, color) {
+  const toast = document.createElement('div');
+  toast.textContent = msg;
+  Object.assign(toast.style, {
+    position: 'fixed', bottom: '24px', left: '50%',
+    transform: 'translateX(-50%) translateY(20px)',
+    background: 'var(--bg3)', border: '1px solid var(--border2)',
+    color: color || 'var(--text)',
+    padding: '12px 22px', borderRadius: '10px',
+    fontSize: '14px', fontFamily: 'inherit',
+    boxShadow: '0 8px 32px rgba(0,0,0,.5)',
+    zIndex: '9999', transition: 'all .3s ease', opacity: '0',
+    maxWidth: '90vw', textAlign: 'center',
+  });
+  document.body.appendChild(toast);
+  requestAnimationFrame(() => {
+    toast.style.opacity = '1';
+    toast.style.transform = 'translateX(-50%) translateY(0)';
+  });
+  setTimeout(() => {
+    toast.style.opacity = '0';
+    setTimeout(() => toast.remove(), 300);
+  }, 5000);
+}
+</script>
+</body>
+</html>
