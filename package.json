@@ -1,0 +1,25 @@
+{
+  "name": "orbit-agent",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Your personal AI agent — connected to your PC, controlled from your phone.",
+  "scripts": {
+    "dev": "concurrently \"npm run dev:relay\" \"npm run dev:agent\"",
+    "dev:agent": "cd apps/agent && npx tsx watch src/index.ts",
+    "dev:agent:local": "cd apps/agent && npx tsx src/index.ts --local",
+    "dev:relay": "cd apps/relay && npx tsx watch src/index.ts",
+    "dev:web": "cd apps/web && npx serve .",
+    "build": "npm run build --workspaces --if-present",
+    "clean": "rm -rf apps/*/dist packages/*/dist node_modules/.cache"
+  },
+  "devDependencies": {
+    "typescript": "^5.5.0",
+    "tsx": "^4.19.0",
+    "concurrently": "^9.0.0",
+    "@types/node": "^22.0.0"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "license": "MIT"
+}
